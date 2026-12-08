@@ -15,7 +15,7 @@ export const Chip = (props: PropsWithChildren<{
         colorVariant: props.colorVariant,
         inverted: drawOutlined
     });
-    const notchSize = theme.settings.scale * 8;
+    const notchSize = theme.notchSize;
 
     function renderBottomBar() {
         const notchWidth = Math.sqrt(Math.pow(notchSize, 2) + Math.pow(notchSize, 2));

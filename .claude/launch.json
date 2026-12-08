@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "odyssey-3d",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["workspace", "odyssey-ui-three", "dev"],
+      "port": 5179
+    }
+  ]
+}

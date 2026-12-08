@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated } from "react-native";
 import { ViewProps } from "react-native/Libraries/Components/View/ViewPropTypes";
-import random from "lodash/random";
+import { BLINK, randomBlinkDelay } from "odyssey-ui-core";
 
 export const BlinkAnimation = (props: ViewProps & {
     disabled?: boolean;
@@ -13,23 +13,23 @@ export const BlinkAnimation = (props: ViewProps & {
     const anim = Animated.sequence([
         Animated.timing(animValue, {
             toValue: 1,
-            duration: 10,
-            delay: props.animationDelay ?? random(0, 1500),
+            duration: BLINK.appearMs,
+            delay: props.animationDelay ?? randomBlinkDelay(),
             useNativeDriver: true
         }),
         Animated.loop(Animated.sequence([
             Animated.timing(animValue, {
                 toValue: 0,
-                duration: 50,
+                duration: BLINK.flickerHalfMs,
                 useNativeDriver: true
             }),
             Animated.timing(animValue, {
                 toValue: 1,
-                duration: 50,
+                duration: BLINK.flickerHalfMs,
                 useNativeDriver: true
             })
         ]), {
-            iterations: 3
+            iterations: BLINK.flickers
         })
     ]);
 

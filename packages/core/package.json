@@ -1,0 +1,22 @@
+{
+  "name": "odyssey-ui-core",
+  "version": "0.0.1",
+  "description": "Theme, metrics, formatting, animation timings and assets shared by the Odyssey UI packages. No renderer or framework dependencies.",
+  "author": "Jim Heising <jheising@gmail.com>",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "scripts": {
+    "build": "rm -Rf ./dist && tsc --project tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.2"
+  }
+}

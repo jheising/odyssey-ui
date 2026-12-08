@@ -11,7 +11,7 @@ const config: StorybookConfig = {
             propFilter: () => true
         }
     },
-    staticDirs: ["../assets"],
+    staticDirs: ["../../core/assets"],
     addons: [
         "@storybook/addon-links",
         "@storybook/addon-essentials",

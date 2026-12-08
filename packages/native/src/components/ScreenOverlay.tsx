@@ -3,7 +3,7 @@ import { ImageBackground, ScrollView, ScrollViewProps, StyleSheet, View } from "
 export const ScreenOverlay = (props: ScrollViewProps) => {
     return <View style={[StyleSheet.absoluteFillObject, {overflow: "hidden"}]}>
         <ScrollView {...props}/>
-        <ImageBackground source={require("../../assets/vignette.png")}
+        <ImageBackground source={require("odyssey-ui-core/assets/vignette.png")}
                          resizeMode="stretch"
                          style={[
                              {
@@ -14,7 +14,7 @@ export const ScreenOverlay = (props: ScrollViewProps) => {
                                  height: "100%"
                              }
                          ]} />
-        <ImageBackground source={require("../../assets/grid.png")}
+        <ImageBackground source={require("odyssey-ui-core/assets/grid.png")}
                          resizeMode="repeat"
                          style={[
                              {
