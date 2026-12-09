@@ -1,8 +1,9 @@
-import { createContext, PropsWithChildren, Suspense, useMemo } from "react";
+import { createContext, PropsWithChildren, Suspense, useMemo, useRef, type RefObject } from "react";
 import { useTTF, type FontFamilies, type TTFInput } from "@react-three/uikit";
 import { DEFAULT_THEME, Themes } from "odyssey-ui-core";
 import type { ColorVariant, ThemeSettings } from "odyssey-ui-core";
 import fontUrl from "odyssey-ui-core/assets/default-font.ttf?url";
+import type { FeedbackSettings } from "./feedback";
 
 export { Themes };
 export type { ColorVariant, ThemeSettings };
@@ -56,6 +57,8 @@ export interface ThemeContextValue {
     settings: ThemeSettings;
     fontFamilies: FontFamilies;
     pixelSize: number;
+    /** Read when a control is hovered or pressed. A ref, so changing it re-renders nothing. */
+    feedback: RefObject<FeedbackSettings | undefined>;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -64,6 +67,8 @@ export interface ThemeProps extends PropsWithChildren {
     theme?: ThemeSettings;
     /** World metres per layout pixel. Defaults to `DEFAULT_PIXEL_SIZE`. */
     pixelSize?: number;
+    /** Controller vibration and a hook for sounds when controls are hovered and pressed. */
+    feedback?: FeedbackSettings;
 }
 
 const ThemeInner = (props: ThemeProps) => {
@@ -78,11 +83,15 @@ const ThemeInner = (props: ThemeProps) => {
         return { [FONT_FAMILY]: { normal: centered } } as unknown as FontFamilies;
     }, [generated]);
 
+    const feedback = useRef(props.feedback);
+    feedback.current = props.feedback;
+
     const value = useMemo<ThemeContextValue>(
         () => ({
             settings: props.theme ?? DEFAULT_THEME,
             fontFamilies,
-            pixelSize: props.pixelSize ?? DEFAULT_PIXEL_SIZE
+            pixelSize: props.pixelSize ?? DEFAULT_PIXEL_SIZE,
+            feedback
         }),
         [fontFamilies, props.theme, props.pixelSize]
     );

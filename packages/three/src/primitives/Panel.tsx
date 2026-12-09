@@ -1,8 +1,30 @@
-import React from "react";
+import React, { createContext, useMemo } from "react";
+import { computed, signal, type Signal } from "@preact/signals-core";
 import { Container, type ContainerProperties } from "@react-three/uikit";
 import type { ThreeElements } from "@react-three/fiber";
 import { FONT_FAMILY } from "../Theme";
 import { useTheme } from "../hooks/useTheme";
+import { LAYERS } from "../layers";
+
+/** The React Native dropdown dims the screen behind its list with `#00000055`. */
+const DIM_OPACITY = 0x55 / 0xff;
+
+/** What a panel offers the controls inside it. */
+export interface PanelContextValue {
+    /** How many open pop-ups (see `Popup`) want the panel dimmed. The panel dims while this is above zero. */
+    dimRequests: Signal<number>;
+}
+
+export const PanelContext = createContext<PanelContextValue | undefined>(undefined);
+
+/**
+ * Panels are pressed, not picked up. In VR each hand carries a grab pointer on
+ * the same fingertip as its touch pointer, and each controller one in its
+ * grip; left alone it takes over within a few centimetres of a panel and
+ * waits for a pinch or squeeze, so a finger poke never lands. Pass
+ * `pointerEventsType="all"` to a panel that should be grabbable.
+ */
+const PRESS_ONLY = { deny: "grab" } as const;
 
 /**
  * The root of an Odyssey interface in a scene: the 3D counterpart of the page.
@@ -16,6 +38,7 @@ export const Panel = ({
     position,
     rotation,
     background = true,
+    children,
     ...props
 }: ContainerProperties & {
     position?: ThreeElements["group"]["position"];
@@ -24,6 +47,8 @@ export const Panel = ({
     background?: boolean;
 }) => {
     const theme = useTheme();
+    const context = useMemo<PanelContextValue>(() => ({ dimRequests: signal(0) }), []);
+    const dimDisplay = useMemo(() => computed(() => (context.dimRequests.value > 0 ? "flex" : "none")), [context]);
 
     return (
         <group position={position} rotation={rotation}>
@@ -36,8 +61,11 @@ export const Panel = ({
                 flexDirection="column"
                 padding={theme.innerPadding}
                 backgroundColor={background ? theme.backgroundColor : undefined}
-                {...props}
-            />
+                pointerEventsType={PRESS_ONLY}
+                {...props}>
+                <PanelContext.Provider value={context}>{children}</PanelContext.Provider>
+                <Container positionType="absolute" inset={0} zIndex={LAYERS.dim} display={dimDisplay} backgroundColor="#000000" opacity={DIM_OPACITY} pointerEvents="none" />
+            </Container>
         </group>
     );
 };

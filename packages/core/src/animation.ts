@@ -161,3 +161,50 @@ export function countValueAt(elapsedMs: number, from: number, to: number): { val
     }
     return { value: from + ((to - from) * jumps) / COUNT.steps, done: false };
 }
+
+export const DROPDOWN = {
+    /** Options visible at once; a longer list scrolls. */
+    maxVisibleOptions: 5,
+    /** Each visible option blinks on this much later than the one above it. */
+    optionStaggerMs: 125
+} as const;
+
+/** The bar under a scroll area with more below: it waits, then sinks and fades, and repeats. */
+export const MORE_BAR = { delayMs: 100, moveMs: 500, travel: 10 } as const;
+
+/**
+ * How far the "more below" bar is through one pulse, 0..1, `elapsedMs` after
+ * the pulsing started. Multiply by `MORE_BAR.travel` for its downward offset
+ * in pixels; its opacity is one minus this.
+ */
+export function moreBarAt(elapsedMs: number): number {
+    const { delayMs, moveMs } = MORE_BAR;
+    const t = elapsedMs % (delayMs + moveMs);
+    return t < delayMs ? 0 : easeInOut((t - delayMs) / moveMs);
+}
+
+/** Something waiting or wrong beats: fully lit, then dimmed, on a steady loop with no fade between. */
+export const BEAT = { periodMs: 1100, litShare: 0.55, dimOpacity: 0.25 } as const;
+
+/** Opacity of a beating element `elapsedMs` into any clock; everything read off one clock beats together. */
+export function beatOpacityAt(elapsedMs: number): number {
+    const t = ((elapsedMs % BEAT.periodMs) + BEAT.periodMs) % BEAT.periodMs;
+    return t < BEAT.periodMs * BEAT.litShare ? 1 : BEAT.dimOpacity;
+}
+
+export const METER = {
+    segments: 10,
+    /** Time for the lit segments to run to a new level. */
+    moveMs: 400
+} as const;
+
+/**
+ * How many of a meter's segments are lit for a level from 0 (empty) to 1
+ * (full). Undefined when the level is not known.
+ */
+export function meterSegments(level: number | null | undefined, segments: number = METER.segments): number | undefined {
+    if (typeof level !== "number" || Number.isNaN(level)) {
+        return undefined;
+    }
+    return Math.max(0, Math.min(segments, Math.round(level * segments)));
+}

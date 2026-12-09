@@ -1,6 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useMemo, type Ref } from "react";
 import { computed, Signal } from "@preact/signals-core";
-import { Text as UikitText, type TextProperties } from "@react-three/uikit";
+import { Text as UikitText, type TextProperties, type VanillaText } from "@react-three/uikit";
 import { ColorVariant } from "../Theme";
 import { useTheme } from "../hooks/useTheme";
 
@@ -13,6 +13,7 @@ export const Text = ({
     colorVariant?: ColorVariant;
     /** uikit has no `textTransform`, so upper-casing happens here. */
     uppercase?: boolean;
+    ref?: Ref<VanillaText>;
 }) => {
     const theme = useTheme({ colorVariant });
 
