@@ -25,7 +25,12 @@ export const SOUNDS = {
     /** One short, high blip: a control appearing. Several can sound at once. */
     blip: { start: 5.4, length: 0.16, overlap: true },
     /** One short beep, lower and fuller than the blip: a control being clicked. It follows other sound closely in the file, so it starts with a fade. */
-    beep: { start: 3.756, length: 0.16, overlap: true }
+    beep: { start: 3.756, length: 0.16, overlap: true },
+    /**
+     * A run of eight loud pulses: a warning or an alarm. No control plays it; an
+     * interface does, through `useSound`, when something needs attention.
+     */
+    alarm: { start: 9.4, length: 1.5 }
 } as const satisfies Record<string, SoundCut>;
 
 export type SoundName = keyof typeof SOUNDS;

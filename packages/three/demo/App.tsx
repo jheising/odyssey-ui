@@ -28,6 +28,7 @@ import {
     Tag,
     Text,
     Theme,
+    useSound,
     useTheme,
     Value,
     Veil,
@@ -82,6 +83,15 @@ const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound:
         }, 1500);
         return () => clearInterval(timer);
     }, []);
+
+    // The alarm belongs to no control: an interface sounds it when something needs attention.
+    // Here that is the camera link dropping.
+    const play = useSound();
+    useEffect(() => {
+        if (!link) {
+            play("alarm");
+        }
+    }, [link]);
 
     const percent = (index: number) => ({ number: readings[index], suffix: "%" });
 
