@@ -15,11 +15,12 @@ function placement(position: Triple, right: Triple, up: Triple) {
 }
 
 /**
- * How far the content floats off the skin, in metres. A fingertip presses a
- * control from 3 cm away and keeps travelling, so anything much closer than
- * this has the finger meet the real hand before the press lands.
+ * How far the content floats off the skin, in metres. A press lands once the
+ * fingertip is within `TOUCH_REACH` (1 cm) of a control and the finger keeps
+ * travelling, so this leaves it about 1.5 cm to stop in before it meets the
+ * real hand. Much closer and the hand gets in the way of the press.
  */
-const CLEARANCE = 0.045;
+const CLEARANCE = 0.025;
 
 /** From the middle of a tracked wrist, and of a controller's grip, out to the skin on the back of the hand. */
 const HAND_DEPTH = 0.02;
