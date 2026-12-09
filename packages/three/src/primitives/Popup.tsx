@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Container, type ContainerProperties, type VanillaContainer } from "@react-three/uikit";
 import { useTheme } from "../hooks/useTheme";
 import { LAYERS } from "../layers";
+import { isOverElement } from "../fingertip";
 import { didLandOnPanel, registerPopup } from "../outsidePress";
 import { PanelContext } from "./Panel";
 
@@ -59,7 +60,15 @@ export const Popup = ({
     }, [dim, panel]);
 
     // Presses on panels: reported by the panel, with what was hit.
-    useEffect(() => registerPopup({ anchor: () => layer.current?.parent, dismiss: () => dismiss.current?.() }), []);
+    useEffect(
+        () =>
+            registerPopup({
+                anchor: () => layer.current?.parent,
+                covers: at => layer.current != null && isOverElement(layer.current, at),
+                dismiss: () => dismiss.current?.()
+            }),
+        []
+    );
 
     // Presses anywhere at all: the mouse or a touch on the page, a trigger or pinch in a headset.
     useEffect(() => {

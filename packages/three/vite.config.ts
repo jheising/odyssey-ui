@@ -20,6 +20,9 @@ export default defineConfig(({ mode }) => ({
         port: 5179,
         strictPort: true,
         host: mode === "headset",
+        // Lets `tailscale serve` put the dev server on a tailnet address with a real
+        // certificate, another way to reach it from a headset.
+        allowedHosts: [".ts.net"],
         // The font lives in the core package, shared with the React Native package.
         fs: { allow: ["../.."] }
     }

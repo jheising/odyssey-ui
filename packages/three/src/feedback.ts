@@ -1,3 +1,5 @@
+import type { Object3D } from "three";
+
 /** The moments a control gives feedback for. */
 export type FeedbackKind = "hover" | "press";
 
@@ -14,6 +16,10 @@ export interface PressEvent {
     pointerType?: string;
     /** For VR pointers, the controller or hand behind the pointer. */
     pointerState?: unknown;
+    /** Where the pointer itself is, in world space: for a finger poke, the fingertip. */
+    pointerPosition?: { x: number; y: number; z: number };
+    /** The element whose handler is running. */
+    currentObject?: Object3D | null;
 }
 
 export interface FeedbackSettings {

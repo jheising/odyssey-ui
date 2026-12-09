@@ -5,7 +5,7 @@ import type { ThreeElements } from "@react-three/fiber";
 import { FONT_FAMILY } from "../Theme";
 import { useTheme } from "../hooks/useTheme";
 import { LAYERS } from "../layers";
-import { pressLanded } from "../outsidePress";
+import { fingertipMoved, pressLanded } from "../outsidePress";
 
 /** The React Native dropdown dims the screen behind its list with `#00000055`. */
 const DIM_OPACITY = 0x55 / 0xff;
@@ -40,6 +40,7 @@ export const Panel = ({
     rotation,
     background = true,
     onPointerDown,
+    onPointerMove,
     children,
     ...props
 }: ContainerProperties & {
@@ -70,6 +71,14 @@ export const Panel = ({
                     pressLanded(event);
                     // The panel's own handler, which uikit also accepts wrapped in a signal.
                     const own = typeof onPointerDown === "object" ? onPointerDown.value : onPointerDown;
+                    if (typeof own === "function") {
+                        own(event);
+                    }
+                }}
+                // A finger poke is a press when the fingertip gets to the panel, which shows in its moves.
+                onPointerMove={event => {
+                    fingertipMoved(event);
+                    const own = typeof onPointerMove === "object" ? onPointerMove.value : onPointerMove;
                     if (typeof own === "function") {
                         own(event);
                     }
