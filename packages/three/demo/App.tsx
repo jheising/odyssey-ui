@@ -60,7 +60,7 @@ const randomBetween = (min: number, max: number) => Number((min + Math.random() 
 const generateReadings = () => [randomBetween(212.23, 215.12), randomBetween(56.5, 56.8), 9.8, randomBetween(77, 87), randomBetween(22, 44), randomBetween(98, 100)];
 
 /** The 3D version of the React Native package's "Example 1" story. */
-const Demo = () => {
+const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound: boolean) => void }) => {
     const theme = useTheme();
     const scale = theme.settings.scale;
     const [readings, setReadings] = useState(generateReadings);
@@ -89,7 +89,7 @@ const Demo = () => {
 
     return (
         <>
-            {/* REBOOT changes the key, which remounts the page and replays its power-up. */}
+            {/* REBOOT changes the key, which remounts the page and replays its power-up, panel sound included. */}
             <Panel key={boot} position={[0, 1.5, -1.6]} width={1000}>
                 <Page title="LFE" description="VITA SURVIVAL SYSTEMS J-SERIES">
                     <Section direction="horizontal" flexWrap="wrap">
@@ -173,6 +173,9 @@ const Demo = () => {
                             </MenuItem>
                             <MenuItem code="GRD" on={grid} onSelect={() => setGrid(value => !value)}>
                                 Screen grid
+                            </MenuItem>
+                            <MenuItem code="SND" on={sound} onSelect={() => onSoundChange(!sound)}>
+                                Sound
                             </MenuItem>
                             <MenuItem code="RBT" onSelect={() => setBoot(count => count + 1)}>
                                 Reboot console
@@ -274,44 +277,50 @@ const Demo = () => {
     );
 };
 
-export const App = () => (
-    <>
-        {/* The page's one HTML control is set in the library's font too. */}
-        <style>{`@font-face { font-family: "odyssey"; src: url(${fontUrl}); }`}</style>
-        <button
-            id="enter-vr"
-            onClick={() => emulatorReady.then(() => store.enterVR())}
-            style={{
-                position: "absolute",
-                zIndex: 1,
-                top: 16,
-                left: 16,
-                padding: "10px 16px",
-                font: "13px odyssey, ui-monospace, Menlo, monospace",
-                letterSpacing: "0.08em",
-                color: "#E1E3DF",
-                background: "transparent",
-                border: "2px solid #E1E3DF",
-                cursor: "pointer"
-            }}>
-            ENTER VR
-        </button>
-        <Canvas
-            flat
-            events={noEvents}
-            // Desktop view only; in a VR session the headset drives the camera from the floor origin.
-            camera={{ position: [0, 1.5, 1.9], rotation: [0, 0, 0], fov: 55 }}
-            style={{ touchAction: "none" }}
-            // Exposed for poking at the scene and the emulated headset from the browser console.
-            onCreated={state => emulatorReady.then(device => ((window as any).__spike = { state, store, device }))}>
-            <PointerEvents />
-            <color attach="background" args={["#070b14"]} />
-            <XR store={store}>
-                <gridHelper args={[20, 40, "#27466b", "#14233a"]} />
-                <Theme feedback={FEEDBACK}>
-                    <Demo />
-                </Theme>
-            </XR>
-        </Canvas>
-    </>
-);
+export const App = () => {
+    // The whole interface's sound, switched from the console's menu.
+    const [sound, setSound] = useState(true);
+
+    return (
+        <>
+            {/* The page's one HTML control is set in the library's font too. */}
+            <style>{`@font-face { font-family: "odyssey"; src: url(${fontUrl}); }`}</style>
+            <button
+                id="enter-vr"
+                onClick={() => emulatorReady.then(() => store.enterVR())}
+                style={{
+                    position: "absolute",
+                    zIndex: 1,
+                    top: 16,
+                    left: 16,
+                    padding: "10px 16px",
+                    font: "13px odyssey, ui-monospace, Menlo, monospace",
+                    letterSpacing: "0.08em",
+                    color: "#E1E3DF",
+                    background: "transparent",
+                    border: "2px solid #E1E3DF",
+                    cursor: "pointer"
+                }}>
+                ENTER VR
+            </button>
+            <Canvas
+                flat
+                events={noEvents}
+                // Desktop view only; in a VR session the headset drives the camera from the floor origin.
+                camera={{ position: [0, 1.5, 1.9], rotation: [0, 0, 0], fov: 55 }}
+                style={{ touchAction: "none" }}
+                // Exposed for poking at the scene and the emulated headset from the browser console.
+                onCreated={state => emulatorReady.then(device => ((window as any).__spike = { state, store, device }))}>
+                <PointerEvents />
+                <color attach="background" args={["#070b14"]} />
+                <XR store={store}>
+                    <gridHelper args={[20, 40, "#27466b", "#14233a"]} />
+                    {/* One switch for the library's sounds; the demo's own blips follow it. */}
+                    <Theme feedback={sound ? FEEDBACK : undefined} sound={sound}>
+                        <Demo sound={sound} onSoundChange={setSound} />
+                    </Theme>
+                </XR>
+            </Canvas>
+        </>
+    );
+};

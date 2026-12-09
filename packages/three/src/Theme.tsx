@@ -1,9 +1,10 @@
-import { createContext, PropsWithChildren, Suspense, useMemo, useRef, type RefObject } from "react";
+import { createContext, PropsWithChildren, Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useTTF, type FontFamilies, type TTFInput } from "@react-three/uikit";
 import { DEFAULT_THEME, Themes } from "odyssey-ui-core";
 import type { ColorVariant, ThemeSettings } from "odyssey-ui-core";
 import fontUrl from "odyssey-ui-core/assets/default-font.ttf?url";
 import type { FeedbackSettings } from "./feedback";
+import { prepareSounds, type SoundSettings } from "./sound";
 
 export { Themes };
 export type { ColorVariant, ThemeSettings };
@@ -59,6 +60,8 @@ export interface ThemeContextValue {
     pixelSize: number;
     /** Read when a control is hovered or pressed. A ref, so changing it re-renders nothing. */
     feedback: RefObject<FeedbackSettings | undefined>;
+    /** Read when something is about to make a sound (see `useSound`). A ref, for the same reason. */
+    sound: RefObject<boolean | SoundSettings | undefined>;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -69,6 +72,12 @@ export interface ThemeProps extends PropsWithChildren {
     pixelSize?: number;
     /** Controller vibration and a hook for sounds when controls are hovered and pressed. */
     feedback?: FeedbackSettings;
+    /**
+     * The interface's own sounds, such as the one a panel makes when it
+     * appears. On by default; `false` silences everything under this theme,
+     * and an object sets the volume.
+     */
+    sound?: boolean | SoundSettings;
 }
 
 const ThemeInner = (props: ThemeProps) => {
@@ -86,12 +95,24 @@ const ThemeInner = (props: ThemeProps) => {
     const feedback = useRef(props.feedback);
     feedback.current = props.feedback;
 
+    const sound = useRef(props.sound);
+    sound.current = props.sound;
+
+    // Loads the sound file ahead of the first sound. Nothing is fetched while sounds are off.
+    const soundOn = props.sound !== false;
+    useEffect(() => {
+        if (soundOn) {
+            prepareSounds();
+        }
+    }, [soundOn]);
+
     const value = useMemo<ThemeContextValue>(
         () => ({
             settings: props.theme ?? DEFAULT_THEME,
             fontFamilies,
             pixelSize: props.pixelSize ?? DEFAULT_PIXEL_SIZE,
-            feedback
+            feedback,
+            sound
         }),
         [fontFamilies, props.theme, props.pixelSize]
     );

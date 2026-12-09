@@ -1,8 +1,9 @@
-import React, { createContext, useMemo } from "react";
+import React, { createContext, useEffect, useMemo } from "react";
 import { computed, signal, type Signal } from "@preact/signals-core";
 import { Container, type ContainerProperties } from "@react-three/uikit";
 import type { ThreeElements } from "@react-three/fiber";
 import { FONT_FAMILY } from "../Theme";
+import { useSound } from "../hooks/useSound";
 import { useTheme } from "../hooks/useTheme";
 import { LAYERS } from "../layers";
 import { fingertipMoved, pressLanded } from "../outsidePress";
@@ -41,6 +42,7 @@ export const Panel = ({
     position,
     rotation,
     background = true,
+    sound = true,
     onPointerDown,
     onPointerMove,
     children,
@@ -50,8 +52,18 @@ export const Panel = ({
     rotation?: ThreeElements["group"]["rotation"];
     /** Draw the theme's page colour behind the content. Off leaves the scene visible through the panel. */
     background?: boolean;
+    /** Make the panel sound when the panel appears. Panels that appear together share one. */
+    sound?: boolean;
 }) => {
     const theme = useTheme();
+    const play = useSound();
+    // Once, when the panel is first put in the scene.
+    useEffect(() => {
+        if (sound) {
+            play("panel");
+        }
+    }, []);
+
     const dimRequests = useMemo(() => signal(0), []);
     // A colour passed straight to the panel counts as a background too.
     const hasBackground = background || props.backgroundColor !== undefined;

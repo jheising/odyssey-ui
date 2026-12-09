@@ -1,6 +1,7 @@
 export * from "./Theme";
 export * from "./feedback";
 export * from "./layers";
+export { DEFAULT_VOLUME, playSound, SOUNDS, type SoundName, type SoundSettings } from "./sound";
 export { dismissPopups } from "./outsidePress";
 export * from "./components/Button";
 export * from "./components/Dropdown";
@@ -21,6 +22,7 @@ export * from "./components/Veil";
 export * from "./hooks/useAnimatedString";
 export * from "./hooks/useBeat";
 export * from "./hooks/usePressable";
+export * from "./hooks/useSound";
 export * from "./hooks/useTheme";
 export * from "./hooks/useTween";
 export * from "./materials/ArcMaterial";
