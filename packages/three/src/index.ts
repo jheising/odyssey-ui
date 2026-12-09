@@ -1,6 +1,7 @@
 export * from "./Theme";
 export * from "./feedback";
 export * from "./layers";
+export { dismissPopups } from "./outsidePress";
 export * from "./components/Button";
 export * from "./components/Dropdown";
 export * from "./components/Input";

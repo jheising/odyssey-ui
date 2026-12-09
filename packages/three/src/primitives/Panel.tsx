@@ -5,6 +5,7 @@ import type { ThreeElements } from "@react-three/fiber";
 import { FONT_FAMILY } from "../Theme";
 import { useTheme } from "../hooks/useTheme";
 import { LAYERS } from "../layers";
+import { pressLanded } from "../outsidePress";
 
 /** The React Native dropdown dims the screen behind its list with `#00000055`. */
 const DIM_OPACITY = 0x55 / 0xff;
@@ -38,6 +39,7 @@ export const Panel = ({
     position,
     rotation,
     background = true,
+    onPointerDown,
     children,
     ...props
 }: ContainerProperties & {
@@ -62,7 +64,16 @@ export const Panel = ({
                 padding={theme.innerPadding}
                 backgroundColor={background ? theme.backgroundColor : undefined}
                 pointerEventsType={PRESS_ONLY}
-                {...props}>
+                {...props}
+                // Every press on anything in the panel passes through here; open pop-ups it was not in close.
+                onPointerDown={event => {
+                    pressLanded(event);
+                    // The panel's own handler, which uikit also accepts wrapped in a signal.
+                    const own = typeof onPointerDown === "object" ? onPointerDown.value : onPointerDown;
+                    if (typeof own === "function") {
+                        own(event);
+                    }
+                }}>
                 <PanelContext.Provider value={context}>{children}</PanelContext.Provider>
                 <Container positionType="absolute" inset={0} zIndex={LAYERS.dim} display={dimDisplay} backgroundColor="#000000" opacity={DIM_OPACITY} pointerEvents="none" />
             </Container>

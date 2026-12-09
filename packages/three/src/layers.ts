@@ -18,9 +18,7 @@ export const LAYERS = {
     overlayContent: 0.2,
     /** The dimming behind an open pop-up. */
     dim: 0.3,
-    /** The invisible area behind a pop-up that closes it when pressed. */
-    popupDismiss: 0.4,
-    popup: 0.5,
+    popup: 0.4,
     /** The screen's grid and darkened edges, over everything. */
-    screen: 0.6
+    screen: 0.5
 } as const;

@@ -1,21 +1,29 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { Container, type ContainerProperties } from "@react-three/uikit";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Container, type ContainerProperties, type VanillaContainer } from "@react-three/uikit";
 import { useTheme } from "../hooks/useTheme";
 import { LAYERS } from "../layers";
+import { didLandOnPanel, registerPopup } from "../outsidePress";
 import { PanelContext } from "./Panel";
 
 /** Pixels an open pop-up floats toward the viewer. */
 const POPUP_LIFT = 12;
-/** How far, in pixels, the invisible "press anywhere else to close" area reaches around the pop-up. */
-const DISMISS_REACH = 5000;
+/**
+ * Frames to wait before deciding a press landed on no panel. The pointer
+ * system hands a browser press to the scene on the next frame, so by the
+ * second one a panel has reported it if it was going to.
+ */
+const SETTLE_FRAMES = 2;
 
 /**
  * A layer that opens under a control: Dropdown's list and Menu's are both
  * this. Render it, while open, as the last child of a `positionType="relative"`
  * container that also holds the control.
  *
- * It floats a little toward the viewer, the rest of its `Panel` dims behind
- * it, and a press anywhere else calls `onDismiss`.
+ * It floats a little toward the viewer and the rest of its `Panel` dims behind
+ * it. A press anywhere but on it or its control calls `onDismiss`: on another
+ * control (which is pressed as usual), another panel, empty space or the page
+ * around the scene. Close it there.
  */
 export const Popup = ({
     onDismiss,
@@ -32,7 +40,13 @@ export const Popup = ({
 }) => {
     const theme = useTheme();
     const panel = useContext(PanelContext);
-    const dismissPressed = useRef(false);
+    const gl = useThree(state => state.gl);
+    const invalidate = useThree(state => state.invalidate);
+    const layer = useRef<VanillaContainer>(null);
+    const dismiss = useRef(onDismiss);
+    dismiss.current = onDismiss;
+    /** Presses seen by the browser or headset, waiting to see whether a panel reports them. */
+    const unsettled = useRef<Array<{ cause: object; frames: number }>>([]);
 
     useEffect(() => {
         if (!dim || !panel) {
@@ -44,35 +58,71 @@ export const Popup = ({
         };
     }, [dim, panel]);
 
+    // Presses on panels: reported by the panel, with what was hit.
+    useEffect(() => registerPopup({ anchor: () => layer.current?.parent, dismiss: () => dismiss.current?.() }), []);
+
+    // Presses anywhere at all: the mouse or a touch on the page, a trigger or pinch in a headset.
+    useEffect(() => {
+        const onPress = (event: Event) => {
+            unsettled.current.push({ cause: event, frames: 0 });
+            invalidate();
+        };
+        let session: XRSession | null = null;
+        const leaveSession = () => {
+            session?.removeEventListener("selectstart", onPress);
+            session = null;
+        };
+        const joinSession = () => {
+            leaveSession();
+            session = gl.xr.getSession();
+            session?.addEventListener("selectstart", onPress);
+        };
+
+        window.addEventListener("pointerdown", onPress, true);
+        gl.xr.addEventListener("sessionstart", joinSession);
+        gl.xr.addEventListener("sessionend", leaveSession);
+        joinSession();
+        return () => {
+            window.removeEventListener("pointerdown", onPress, true);
+            gl.xr.removeEventListener("sessionstart", joinSession);
+            gl.xr.removeEventListener("sessionend", leaveSession);
+            leaveSession();
+        };
+    }, [gl, invalidate]);
+
+    useFrame(() => {
+        if (unsettled.current.length === 0) {
+            return;
+        }
+        let landedNowhere = false;
+        unsettled.current = unsettled.current.filter(press => {
+            if (++press.frames < SETTLE_FRAMES) {
+                return true;
+            }
+            // A press on a panel was dealt with there, whether it was this pop-up's own or not.
+            landedNowhere ||= !didLandOnPanel(press.cause);
+            return false;
+        });
+        if (landedNowhere) {
+            dismiss.current?.();
+        } else if (unsettled.current.length > 0) {
+            invalidate();
+        }
+    });
+
     return (
-        <>
-            {/* Invisible, and in front of everything but the pop-up: a press here closes it. */}
-            <Container
-                positionType="absolute"
-                inset={-DISMISS_REACH}
-                zIndex={LAYERS.popupDismiss}
-                onPointerDown={() => {
-                    dismissPressed.current = true;
-                }}
-                onPointerUp={() => {
-                    if (dismissPressed.current) {
-                        onDismiss?.();
-                    }
-                    dismissPressed.current = false;
-                }}
-            />
-            <Container
-                positionType="absolute"
-                positionTop="100%"
-                positionLeft={align === "end" ? undefined : 0}
-                positionRight={align === "start" ? undefined : 0}
-                zIndex={LAYERS.popup}
-                flexDirection="column"
-                paddingTop={theme.settings.scale * 2}
-                transformTranslateZ={POPUP_LIFT}
-                {...props}>
-                {children}
-            </Container>
-        </>
+        <Container
+            ref={layer}
+            positionType="absolute"
+            positionTop="100%"
+            positionLeft={align === "end" ? undefined : 0}
+            positionRight={align === "start" ? undefined : 0}
+            zIndex={LAYERS.popup}
+            flexDirection="column"
+            paddingTop={theme.settings.scale * 2}
+            transformTranslateZ={POPUP_LIFT}
+            {...props}>
+            {children}
+        </Container>
     );
 };

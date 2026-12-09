@@ -3,6 +3,7 @@ import { Container, Input as UikitInput, type VanillaInput } from "@react-three/
 import { ColorVariant } from "../Theme";
 import { Chip } from "../primitives/Chip";
 import { useTheme } from "../hooks/useTheme";
+import { pressLanded } from "../outsidePress";
 
 export interface InputProps {
     /** Accepted for parity with the React Native package, which does not draw it either. */
@@ -56,6 +57,8 @@ export const Input = (props: InputProps) => {
                     onValueChange={props.onValueChange}
                     placeholder={props.placeholder}
                     disabled={props.disabled}
+                    // While it is being edited the text keeps presses to itself; report them so open pop-ups still close.
+                    onPointerDown={pressLanded}
                 />
             </Container>
         </Chip>
