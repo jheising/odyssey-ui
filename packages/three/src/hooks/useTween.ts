@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { signal, type ReadonlySignal } from "@preact/signals-core";
-import { useFrame } from "@react-three/fiber";
 import { sampleTween, type TweenStep } from "odyssey-ui-core";
+import { usePanelFrame } from "./usePanelFrame";
 
 /**
  * A number that moves through timed steps. It is a signal, so whatever it
@@ -15,7 +15,8 @@ export function useTween(initial: number): [ReadonlySignal<number>, (steps: Twee
     const value = useMemo(() => signal(initial), []);
     const run = useRef<{ from: number; steps: TweenStep[]; elapsedMs: number } | null>(null);
 
-    useFrame((_, delta) => {
+    // Waits while the panel around it is switching on.
+    usePanelFrame((_, delta) => {
         const current = run.current;
         if (!current) {
             return;

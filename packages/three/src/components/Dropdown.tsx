@@ -76,9 +76,9 @@ export const Dropdown = (props: DropdownProps) => {
         const key = option.name + index;
 
         if (index === preSelectedIndex) {
-            // A fresh blink for the chosen option; the list closes when it ends.
+            // A fresh blink for the chosen option; the list closes when it ends. Silent: nothing new appeared.
             return (
-                <BlinkAnimation key={`${key}:chosen`} flexShrink={0} animationDelay={0} onAnimationFinished={finishPreselection}>
+                <BlinkAnimation key={`${key}:chosen`} flexShrink={0} animationDelay={0} sound={false} onAnimationFinished={finishPreselection}>
                     <OptionBox name={option.name} colorVariant={props.colorVariant} height={optionHeight} />
                 </BlinkAnimation>
             );

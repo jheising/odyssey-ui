@@ -1,4 +1,5 @@
-import { createContext, PropsWithChildren, Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
+import { createContext, Fragment, PropsWithChildren, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useThree } from "@react-three/fiber";
 import { useTTF, type FontFamilies, type TTFInput } from "@react-three/uikit";
 import { DEFAULT_THEME, Themes } from "odyssey-ui-core";
 import type { ColorVariant, ThemeSettings } from "odyssey-ui-core";
@@ -78,6 +79,13 @@ export interface ThemeProps extends PropsWithChildren {
      * and an object sets the volume.
      */
     sound?: boolean | SoundSettings;
+    /**
+     * Start the interface afresh when a VR or AR session begins, so it powers
+     * up around the viewer as it did on the page. Everything under the theme
+     * is mounted again: entry animations and the panel sound replay, and state
+     * kept in the components below is reset. On by default.
+     */
+    restartInXR?: boolean;
 }
 
 const ThemeInner = (props: ThemeProps) => {
@@ -106,6 +114,19 @@ const ThemeInner = (props: ThemeProps) => {
         }
     }, [soundOn]);
 
+    // Counts the sessions entered. As the key of everything below, a new session mounts it all again.
+    const gl = useThree(state => state.gl);
+    const restartInXR = props.restartInXR ?? true;
+    const [session, setSession] = useState(0);
+    useEffect(() => {
+        if (!restartInXR) {
+            return;
+        }
+        const onSessionStart = () => setSession(count => count + 1);
+        gl.xr.addEventListener("sessionstart", onSessionStart);
+        return () => gl.xr.removeEventListener("sessionstart", onSessionStart);
+    }, [gl, restartInXR]);
+
     const value = useMemo<ThemeContextValue>(
         () => ({
             settings: props.theme ?? DEFAULT_THEME,
@@ -117,7 +138,11 @@ const ThemeInner = (props: ThemeProps) => {
         [fontFamilies, props.theme, props.pixelSize]
     );
 
-    return <ThemeContext.Provider value={value}>{props.children}</ThemeContext.Provider>;
+    return (
+        <ThemeContext.Provider value={value}>
+            <Fragment key={session}>{props.children}</Fragment>
+        </ThemeContext.Provider>
+    );
 };
 
 /** Renders nothing until the font is ready, matching the React Native `Theme`. */

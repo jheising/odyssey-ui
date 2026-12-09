@@ -7,6 +7,8 @@ import { giveFeedback, type PressEvent } from "../feedback";
 import { fingertipGap, fingertipIsFree, fingertipSince, isOverElement, sawFingertip, sightingMark, spendFingertip, TOUCH_REACH, TOUCH_RELEASE } from "../fingertip";
 import { fingertipLanded } from "../outsidePress";
 import { ScrollContext } from "../primitives/ScrollContext";
+import type { SoundName } from "../sound";
+import { useSound } from "./useSound";
 
 /** Pixels a control floats toward the viewer while pointed at. */
 const HOVER_LIFT = 10;
@@ -23,14 +25,20 @@ const pointerOf = (event: PressEvent | undefined) => event?.pointerId ?? -1;
  * Press handling and feedback shared by every control you can point at: it
  * lifts toward the viewer on hover and dims while held, standing in for React
  * Native's `TouchableOpacity`. Hover and press also go to the theme's
- * `feedback`: a controller vibration and a hook for sounds.
+ * `feedback`: a controller vibration and a hook for sounds. A completed press,
+ * the click, makes the click sound.
  *
  * Spread `props` on the control's outer uikit element. Apply `alpha` to the
  * control's own shapes and label colours rather than to uikit's `opacity`:
  * `opacity` is inherited by replacement, so setting it on a control would cut
  * it off from a blink or fade applied by an ancestor.
  */
-export function usePressable(options: { disabled?: boolean; onPress?: () => void }): {
+export function usePressable(options: {
+    disabled?: boolean;
+    onPress?: () => void;
+    /** The sound of a click on the control. `false` for none. Defaults to the beep. */
+    sound?: SoundName | false;
+}): {
     alpha: ReadonlySignal<number>;
     props: {
         transformTranslateZ: ReadonlySignal<number>;
@@ -46,6 +54,7 @@ export function usePressable(options: { disabled?: boolean; onPress?: () => void
 } {
     const feedback = useContext(ThemeContext)?.feedback;
     const scroll = useContext(ScrollContext);
+    const play = useSound();
     // `pressedBy` is the ray or mouse pointer that went down on the control. In
     // VR several pointers are live at once (each hand has a ray and a fingertip),
     // and one of them wandering off must not cancel another's press.
@@ -98,9 +107,14 @@ export function usePressable(options: { disabled?: boolean; onPress?: () => void
     const pressUnlessDragged = useCallback(() => {
         const dragged = scroll !== undefined && Math.abs(scroll.getScrollY() - interaction.current.scrollAtPress) > SCROLL_SLOP;
         if (!dragged && !latest.current.disabled) {
+            // A click is heard whether or not anything listens for it.
+            const { sound } = latest.current;
+            if (sound !== false) {
+                play(sound ?? "beep");
+            }
             latest.current.onPress?.();
         }
-    }, [scroll]);
+    }, [scroll, play]);
 
     // The touching fingertip left the control. Where it turns up next says why:
     // off to the side, it slid away and the press is given up. Still in line

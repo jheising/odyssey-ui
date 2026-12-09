@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { signal, type ReadonlySignal } from "@preact/signals-core";
-import { useFrame } from "@react-three/fiber";
 import { countValueAt, createDisplayFormatter, isNumericDisplayValue, numberOf } from "odyssey-ui-core";
 import type { DisplayValue } from "odyssey-ui-core";
+import { usePanelFrame } from "./usePanelFrame";
 
 /**
  * The text for a display value. Strings pass straight through. Numbers count
@@ -47,7 +47,8 @@ export function useAnimatedString(value: DisplayValue | undefined, options: { fo
         text.value = format(shown.current);
     }, [target, prefix, suffix, options.animate]);
 
-    useFrame((_, delta) => {
+    // Waits while the panel around it is switching on.
+    usePanelFrame((_, delta) => {
         const current = run.current;
         if (!current) {
             return;

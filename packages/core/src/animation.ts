@@ -58,6 +58,42 @@ export function blinkOutOpacityAt(elapsedMs: number): number {
     return blinkOpacityAt(blinkOutDurationMs() - elapsedMs, 0);
 }
 
+/**
+ * A screen switching on like a cathode-ray tube: a bright line opens across
+ * the middle and holds for a moment, then the picture opens up and down from
+ * it while the glow fades to the screen's own colour.
+ */
+export const CRT = {
+    /** Time for the line to open to the full width. */
+    lineMs: 180,
+    /** How long the full line holds before the picture opens. */
+    holdMs: 60,
+    /** Time for the picture to open to the full height. */
+    openMs: 260,
+    /** Thickness of the line, in layout pixels. */
+    linePx: 6
+} as const;
+
+/** Total length of the switch-on. */
+export function crtDurationMs(): number {
+    return CRT.lineMs + CRT.holdMs + CRT.openMs;
+}
+
+/**
+ * The screen `elapsedMs` into switching on. `width` and `height` run from 0 to
+ * 1, where a height of 0 is the bare line. `glow` runs from 1, the line at
+ * full brightness, down to 0, the screen in its own colour.
+ */
+export function crtAt(elapsedMs: number): { width: number; height: number; glow: number; done: boolean } {
+    if (elapsedMs >= crtDurationMs()) {
+        return { width: 1, height: 1, glow: 0, done: true };
+    }
+    const width = easeOut(Math.min(1, Math.max(0, elapsedMs) / CRT.lineMs));
+    const opening = Math.min(1, Math.max(0, elapsedMs - CRT.lineMs - CRT.holdMs) / CRT.openMs);
+    // The glow drops off faster than the picture opens, so a large screen is never fully lit.
+    return { width, height: easeOut(opening), glow: (1 - opening) ** 2, done: false };
+}
+
 /** One leg of a tween: an optional wait, then a move to `to`. */
 export interface TweenStep {
     to: number;

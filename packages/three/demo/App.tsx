@@ -31,20 +31,15 @@ import {
     Value,
     Veil,
     WristMount,
-    type FeedbackSettings,
     type Option
 } from "../src";
 import fontUrl from "odyssey-ui-core/assets/default-font.ttf?url";
 import { installEmulator } from "./emulator";
-import { blip } from "./sound";
 
 // The demo installs its own emulator (see emulator.ts), so the store's built-in one is off.
 // It also has its own ENTER VR button, so the store does not offer a session to the browser.
 const store = createXRStore({ emulate: false, offerSession: false });
 const emulatorReady = installEmulator();
-
-// Controllers vibrate on hover and press by default; this adds the sound.
-const FEEDBACK: FeedbackSettings = { onFeedback: blip };
 
 const OPTIONS: Option[] = ["BRC.292", "BRC.789", "TTL.667", "TTL.187", "TTL.556", "RLN.111", "PRB.313"].map(name => ({ name }));
 
@@ -315,8 +310,8 @@ export const App = () => {
                 <color attach="background" args={["#070b14"]} />
                 <XR store={store}>
                     <gridHelper args={[20, 40, "#27466b", "#14233a"]} />
-                    {/* One switch for the library's sounds; the demo's own blips follow it. */}
-                    <Theme feedback={sound ? FEEDBACK : undefined} sound={sound}>
+                    {/* One switch for every sound the interface makes. */}
+                    <Theme sound={sound}>
                         <Demo sound={sound} onSoundChange={setSound} />
                     </Theme>
                 </XR>

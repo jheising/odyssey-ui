@@ -4,18 +4,16 @@ import { playSound, type SoundName } from "../sound";
 
 /**
  * Returns a function that plays one of the interface sounds, unless the
- * `Theme` above has `sound={false}`. The function is stable, so it is safe in
- * effect dependencies.
+ * `Theme` above has `sound={false}`. Outside a `Theme` it plays nothing. The
+ * function is stable, so it is safe in effect dependencies.
  */
 export function useSound(): (name: SoundName) => void {
-    const context = useContext(ThemeContext);
-    if (!context) {
-        throw new Error("Odyssey UI components must be rendered inside <Theme>.");
-    }
-
-    const { sound } = context;
+    const sound = useContext(ThemeContext)?.sound;
     return useCallback(
         (name: SoundName) => {
+            if (!sound) {
+                return;
+            }
             const setting = sound.current ?? true;
             if (setting !== false) {
                 playSound(name, setting === true ? undefined : setting.volume);
