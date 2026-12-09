@@ -17,6 +17,7 @@ import {
     Notice,
     Page,
     Panel,
+    playSound,
     ProgressBar,
     ProgressCircle,
     ScreenOverlay,
@@ -38,7 +39,9 @@ import { installEmulator } from "./emulator";
 
 // The demo installs its own emulator (see emulator.ts), so the store's built-in one is off.
 // It also has its own ENTER VR button, so the store does not offer a session to the browser.
-const store = createXRStore({ emulate: false, offerSession: false });
+// Foveation is off: three.js asks for the most by default, which the Quest's browser shows as a faint dark
+// rectangle over most of the view, and which blurs text away from the centre.
+const store = createXRStore({ emulate: false, offerSession: false, foveation: 0 });
 const emulatorReady = installEmulator();
 
 const OPTIONS: Option[] = ["BRC.292", "BRC.789", "TTL.667", "TTL.187", "TTL.556", "RLN.111", "PRB.313"].map(name => ({ name }));
@@ -169,7 +172,16 @@ const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound:
                             <MenuItem code="GRD" on={grid} onSelect={() => setGrid(value => !value)}>
                                 Screen grid
                             </MenuItem>
-                            <MenuItem code="SND" on={sound} onSelect={() => onSoundChange(!sound)}>
+                            <MenuItem
+                                code="SND"
+                                on={sound}
+                                onSelect={() => {
+                                    // The press that switches sound on lands while it is still off, so it makes no beep of its own.
+                                    if (!sound) {
+                                        playSound("beep");
+                                    }
+                                    onSoundChange(!sound);
+                                }}>
                                 Sound
                             </MenuItem>
                             <MenuItem code="RBT" onSelect={() => setBoot(count => count + 1)}>
