@@ -6,6 +6,12 @@
       "runtimeExecutable": "yarn",
       "runtimeArgs": ["workspace", "odyssey-ui-three", "dev"],
       "port": 5179
+    },
+    {
+      "name": "odyssey-native-storybook",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["workspace", "odyssey-ui", "storybook", "--no-open"],
+      "port": 6006
     }
   ]
 }

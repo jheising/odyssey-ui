@@ -4,6 +4,7 @@ import { Text } from "../primitives/Text";
 import { Chip } from "../primitives/Chip";
 import { useTheme } from "../hooks/useTheme";
 
+/** A short code or word on a solid block. It only shows something, so its corners are whole (see `Chip`). */
 export const Tag = (props: {
     label: string;
     colorVariant?: ColorVariant;

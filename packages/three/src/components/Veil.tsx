@@ -17,7 +17,8 @@ const STRIPE_OPACITY = 0.4;
 /**
  * Laid over something that cannot be relied on right now, such as a picture
  * that has stopped: stripes across all of it and, in the middle, one word on
- * a solid block with a line of plain words beneath.
+ * a solid block with a line of plain words beneath. The block cannot be
+ * pressed, so its corners are whole (see `Chip`).
  *
  * It covers its parent, which should be `positionType="relative"` (`Brackets`
  * is), and takes the presses that would have reached what it covers. To have

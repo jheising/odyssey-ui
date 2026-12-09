@@ -14,3 +14,11 @@ export const Primary: Story = {
         colorVariant: "primary"
     }
 };
+
+// The cut corner is for controls only: it says the chip can be pressed.
+export const Notched: Story = {
+    args: {
+        colorVariant: "primary",
+        notched: true
+    }
+};

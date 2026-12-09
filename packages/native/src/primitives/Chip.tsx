@@ -4,10 +4,18 @@ import { ColorVariant } from "../Theme";
 import { HatchPattern } from "./HatchPattern";
 import { useTheme } from "../hooks/useTheme";
 
+/**
+ * A solid, outlined or striped block. `notched` cuts its bottom-right corner
+ * off, and that corner means one thing: this can be pressed. Give it only to
+ * controls (`Button`, `Switch` and `Input` do); a block that only shows
+ * something, such as a `Tag`, keeps all four corners.
+ */
 export const Chip = (props: PropsWithChildren<{
     colorVariant?: ColorVariant;
     outlined?: boolean;
     disabled?: boolean;
+    /** Cuts the bottom-right corner off, the mark of something that can be pressed. */
+    notched?: boolean;
     style?: ViewStyle;
 }>) => {
     const drawOutlined = props.outlined || props.disabled;
@@ -21,7 +29,7 @@ export const Chip = (props: PropsWithChildren<{
         const notchWidth = Math.sqrt(Math.pow(notchSize, 2) + Math.pow(notchSize, 2));
         return <>
             {props.disabled && <HatchPattern colorVariant={props.colorVariant} />}
-            <View style={{
+            {props.notched && <View style={{
                 height: notchWidth,
                 width: notchWidth,
                 backgroundColor: drawOutlined ? theme.color : theme.backgroundColor,
@@ -32,7 +40,7 @@ export const Chip = (props: PropsWithChildren<{
                 borderTopWidth: props.disabled ? 0 : theme.borderWidth,
                 transform: "rotate(-45deg)",
                 zIndex: 1
-            }} />
+            }} />}
         </>;
     }
 

@@ -34,6 +34,19 @@ export const Themes: Record<string, ThemeSettings> = {
 
 export const DEFAULT_THEME = Themes.Slate;
 
+/**
+ * Measures of the default font (`assets/default-font.ttf`), as shares of the
+ * font size. They are the font file's own figures, of 900 units to the em,
+ * and change only if the font does.
+ *
+ * `capHeight` is how tall its capitals are. `lineHeight` is how tall a line of
+ * it is where the renderer leaves that to the font (ascent plus descent).
+ * `letterGap` is the space between letters: the font is monospaced and every
+ * capital and figure sits at the left of its cell, so each is followed by this
+ * much space, the last letter of a label included.
+ */
+export const FONT_METRICS = { capHeight: 700 / 900, lineHeight: 1109 / 900, letterGap: 100 / 900 } as const;
+
 /** A theme resolved for one colour variant: the colours and pixel metrics every component draws with. */
 export interface ResolvedTheme {
     settings: ThemeSettings;

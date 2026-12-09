@@ -39,6 +39,7 @@ export const Switch = (props: SwitchProps) => {
         <Chip
             colorVariant={props.colorVariant}
             outlined
+            notched
             alpha={pressable.alpha}
             minHeight={theme.controlMinHeight}
             minWidth={theme.controlMinHeight * 5}

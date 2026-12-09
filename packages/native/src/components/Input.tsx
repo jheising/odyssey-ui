@@ -16,7 +16,7 @@ export const Input = (props: InputProps) => {
         colorVariant: props.colorVariant
     });
 
-    return <Chip colorVariant={props.colorVariant} outlined={true} disabled={props.disabled} style={{minHeight: theme.controlMinHeight, justifyContent: "center", padding: theme.innerPadding, paddingRight:0}}>
+    return <Chip colorVariant={props.colorVariant} outlined={true} disabled={props.disabled} notched style={{minHeight: theme.controlMinHeight, justifyContent: "center", padding: theme.innerPadding, paddingRight:0}}>
             <View style={{
                 flex: 1,
                 borderBottomColor: theme.color,

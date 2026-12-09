@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Container } from "@react-three/uikit";
-import { createXRStore, noEvents, PointerEvents, XR } from "@react-three/xr";
+import { createXRStore, noEvents, PointerEvents, useXR, XR, type XRStore } from "@react-three/xr";
+import { BackSide } from "three";
 import {
     BlinkAnimation,
     Brackets,
@@ -42,8 +43,64 @@ import { installEmulator } from "./emulator";
 // It also has its own ENTER VR button, so the store does not offer a session to the browser.
 // Foveation is off: three.js asks for the most by default, which the Quest's browser shows as a faint dark
 // rectangle over most of the view, and which blurs text away from the centre.
-const store = createXRStore({ emulate: false, offerSession: false, foveation: 0 });
+//
+// One store for the life of the page. The dev server runs this file again on every code change, and a second
+// store would know nothing of a VR session already under way: its hands and controllers would vanish.
+//
+// The session asks for nothing of the room itself (its surfaces, its depth, places fixed in it), which the demo
+// does not use and a headset would ask the wearer's leave for.
+const kept: { store?: XRStore } | undefined = import.meta.hot?.data;
+const store =
+    kept?.store ??
+    createXRStore({ emulate: false, offerSession: false, foveation: 0, anchors: false, meshDetection: false, planeDetection: false, hitTest: false, depthSensing: false });
+if (kept) {
+    kept.store = store;
+}
 const emulatorReady = installEmulator();
+
+// Whether the headset can show the room through the scene, asked once so that the answer is ready when ENTER VR is
+// pressed. Where it can, the session is one that could, and the demo draws its own dark room over it until
+// passthrough is switched on: switching is then instant, with no leaving VR and coming back.
+const roomSupported: Promise<boolean> = emulatorReady
+    .then(() => navigator.xr?.isSessionSupported("immersive-ar"))
+    .then(
+        supported => supported === true,
+        () => false
+    );
+
+/** The other screen, fetched when it is first shown. */
+const Station = lazy(() => import("./station/Station").then(module => ({ default: module.Station })));
+
+type Screen = "console" | "station";
+/** The screen the page's address asks for: `?screen=station`. */
+const firstScreen = (): Screen => (new URLSearchParams(location.search).get("screen") === "station" ? "station" : "console");
+
+const ROOM_COLOR = "#070b14";
+
+/**
+ * The room the interface stands in: darkness all round and a grid for a
+ * floor. In a session that can show the real room instead, `passthrough`
+ * takes this one away.
+ */
+const Room = ({ passthrough }: { passthrough: boolean }) => {
+    const able = useXR(xr => xr.mode === "immersive-ar");
+    return (
+        <group visible={!(able && passthrough)}>
+            {/* A session that can show the real room has no background of its own, so the dark is drawn. */}
+            <mesh renderOrder={-1} frustumCulled={false}>
+                <sphereGeometry args={[60, 32, 16]} />
+                <meshBasicMaterial color={ROOM_COLOR} side={BackSide} depthWrite={false} />
+            </mesh>
+            <gridHelper args={[20, 40, "#27466b", "#14233a"]} />
+        </group>
+    );
+};
+
+/** Switches between the dark room and the real one. There is nothing to switch outside a session that can show it. */
+const PassthroughButton = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => {
+    const able = useXR(xr => xr.mode === "immersive-ar");
+    return <Button title="AR" outlined={!on} disabled={!able} onPress={() => onChange(!on)} />;
+};
 
 const OPTIONS: Option[] = ["BRC.292", "BRC.789", "TTL.667", "TTL.187", "TTL.556", "RLN.111", "PRB.313"].map(name => ({ name }));
 
@@ -59,7 +116,7 @@ const randomBetween = (min: number, max: number) => Number((min + Math.random() 
 const generateReadings = () => [randomBetween(212.23, 215.12), randomBetween(56.5, 56.8), 9.8, randomBetween(77, 87), randomBetween(22, 44), randomBetween(98, 100)];
 
 /** The 3D version of the React Native package's "Example 1" story. */
-const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound: boolean) => void }) => {
+const Demo = ({ sound, onSoundChange, onStation, passthrough }: { sound: boolean; onSoundChange: (sound: boolean) => void; onStation: () => void; passthrough: ReactNode }) => {
     const theme = useTheme();
     const scale = theme.settings.scale;
     const [readings, setReadings] = useState(generateReadings);
@@ -174,6 +231,7 @@ const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound:
                     <BlinkAnimation flexGrow={1} flexShrink={1} flexBasis={0}>
                         <Status label="LINK" value={link ? "LIVE" : "LOST"} lamp={link ? "on" : "beat"} colorVariant={link ? "success" : "danger"} />
                     </BlinkAnimation>
+                    <BlinkAnimation>{passthrough}</BlinkAnimation>
                     <BlinkAnimation>
                         <Menu label="MENU" align="end">
                             <MenuItem code="LNK" on={link} onSelect={() => setLink(value => !value)}>
@@ -196,6 +254,9 @@ const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound:
                             </MenuItem>
                             <MenuItem code="RBT" onSelect={() => setBoot(count => count + 1)}>
                                 Reboot console
+                            </MenuItem>
+                            <MenuItem code="STN" onSelect={onStation}>
+                                Robot station
                             </MenuItem>
                         </Menu>
                     </BlinkAnimation>
@@ -297,6 +358,15 @@ const Demo = ({ sound, onSoundChange }: { sound: boolean; onSoundChange: (sound:
 export const App = () => {
     // The whole interface's sound, switched from the console's menu.
     const [sound, setSound] = useState(true);
+    // Whether the real room shows through, on a headset that can show it. One switch for both screens.
+    const [passthrough, setPassthrough] = useState(false);
+    const [screen, setScreen] = useState(firstScreen);
+    const show = (next: Screen) => {
+        setScreen(next);
+        // Kept in the address, so that reloading the page comes back to the same screen.
+        history.replaceState(null, "", next === "console" ? location.pathname : `?screen=${next}`);
+    };
+    const passthroughButton = <PassthroughButton on={passthrough} onChange={setPassthrough} />;
 
     return (
         <>
@@ -304,7 +374,7 @@ export const App = () => {
             <style>{`@font-face { font-family: "odyssey"; src: url(${fontUrl}); }`}</style>
             <button
                 id="enter-vr"
-                onClick={() => emulatorReady.then(() => store.enterVR())}
+                onClick={() => roomSupported.then(supported => (supported ? store.enterAR() : store.enterVR()))}
                 style={{
                     position: "absolute",
                     zIndex: 1,
@@ -329,12 +399,18 @@ export const App = () => {
                 // Exposed for poking at the scene and the emulated headset from the browser console.
                 onCreated={state => emulatorReady.then(device => ((window as any).__spike = { state, store, device }))}>
                 <PointerEvents />
-                <color attach="background" args={["#070b14"]} />
+                <color attach="background" args={[ROOM_COLOR]} />
                 <XR store={store}>
-                    <gridHelper args={[20, 40, "#27466b", "#14233a"]} />
+                    <Room passthrough={passthrough} />
                     {/* One switch for every sound the interface makes. */}
                     <Theme sound={sound}>
-                        <Demo sound={sound} onSoundChange={setSound} />
+                        {screen === "station" ? (
+                            <Suspense fallback={null}>
+                                <Station sound={sound} onSoundChange={setSound} onLeave={() => show("console")} passthrough={passthroughButton} />
+                            </Suspense>
+                        ) : (
+                            <Demo sound={sound} onSoundChange={setSound} onStation={() => show("station")} passthrough={passthroughButton} />
+                        )}
                     </Theme>
                 </XR>
             </Canvas>
