@@ -67,6 +67,13 @@ export const Popup = ({
             unsettled.current.push({ cause: event, frames: 0 });
             invalidate();
         };
+        // In a headset the page is not what is being pressed: a mouse press there is
+        // somebody working a desktop VR emulator's controls, not a press in the scene.
+        const onPagePress = (event: Event) => {
+            if (!gl.xr.isPresenting) {
+                onPress(event);
+            }
+        };
         let session: XRSession | null = null;
         const leaveSession = () => {
             session?.removeEventListener("selectstart", onPress);
@@ -78,12 +85,12 @@ export const Popup = ({
             session?.addEventListener("selectstart", onPress);
         };
 
-        window.addEventListener("pointerdown", onPress, true);
+        window.addEventListener("pointerdown", onPagePress, true);
         gl.xr.addEventListener("sessionstart", joinSession);
         gl.xr.addEventListener("sessionend", leaveSession);
         joinSession();
         return () => {
-            window.removeEventListener("pointerdown", onPress, true);
+            window.removeEventListener("pointerdown", onPagePress, true);
             gl.xr.removeEventListener("sessionstart", joinSession);
             gl.xr.removeEventListener("sessionend", leaveSession);
             leaveSession();
