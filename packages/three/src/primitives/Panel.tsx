@@ -14,6 +14,8 @@ const DIM_OPACITY = 0x55 / 0xff;
 export interface PanelContextValue {
     /** How many open pop-ups (see `Popup`) want the panel dimmed. The panel dims while this is above zero. */
     dimRequests: Signal<number>;
+    /** Whether the panel has a colour behind its content: a screen, rather than controls floating in the scene. */
+    background: boolean;
 }
 
 export const PanelContext = createContext<PanelContextValue | undefined>(undefined);
@@ -50,8 +52,11 @@ export const Panel = ({
     background?: boolean;
 }) => {
     const theme = useTheme();
-    const context = useMemo<PanelContextValue>(() => ({ dimRequests: signal(0) }), []);
-    const dimDisplay = useMemo(() => computed(() => (context.dimRequests.value > 0 ? "flex" : "none")), [context]);
+    const dimRequests = useMemo(() => signal(0), []);
+    // A colour passed straight to the panel counts as a background too.
+    const hasBackground = background || props.backgroundColor !== undefined;
+    const context = useMemo<PanelContextValue>(() => ({ dimRequests, background: hasBackground }), [dimRequests, hasBackground]);
+    const dimDisplay = useMemo(() => computed(() => (dimRequests.value > 0 ? "flex" : "none")), [dimRequests]);
 
     return (
         <group position={position} rotation={rotation}>
