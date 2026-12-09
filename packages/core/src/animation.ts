@@ -1,3 +1,5 @@
+import { easeInOut, easeOut, type Easing } from "./easing";
+
 /**
  * The blink that brings an element on screen: it waits, snaps on, then
  * flickers off and on a few times. With no explicit delay each element picks a
@@ -54,4 +56,108 @@ export function blinkOutDurationMs(): number {
 /** Opacity of the exit blink: the entry blink played backwards, flickering and then snapping off. */
 export function blinkOutOpacityAt(elapsedMs: number): number {
     return blinkOpacityAt(blinkOutDurationMs() - elapsedMs, 0);
+}
+
+/** One leg of a tween: an optional wait, then a move to `to`. */
+export interface TweenStep {
+    to: number;
+    durationMs: number;
+    delayMs?: number;
+    /** Defaults to `easeInOut`, React Native's default. */
+    easing?: Easing;
+}
+
+/**
+ * Value of a tween `elapsedMs` after it started at `from`. Each step runs from
+ * wherever the one before it ended.
+ */
+export function sampleTween(from: number, steps: readonly TweenStep[], elapsedMs: number): { value: number; done: boolean } {
+    let start = from;
+    let t = elapsedMs;
+
+    for (const step of steps) {
+        const delayMs = step.delayMs ?? 0;
+        if (t < delayMs) {
+            return { value: start, done: false };
+        }
+        t -= delayMs;
+
+        if (t < step.durationMs) {
+            const easing = step.easing ?? easeInOut;
+            return { value: start + (step.to - start) * easing(t / step.durationMs), done: false };
+        }
+        t -= step.durationMs;
+        start = step.to;
+    }
+
+    return { value: start, done: true };
+}
+
+/** Limits a fill level to 0..100. */
+export function clampPercent(value: number | undefined): number {
+    return Math.max(Math.min(value ?? 0, 100), 0);
+}
+
+export const PROGRESS_BAR = {
+    /** Time for the level to travel to a new value. */
+    moveMs: 400,
+    /** Pause at full before draining during the first-run sweep. */
+    holdMs: 500
+} as const;
+
+/**
+ * The moves a progress bar makes to reach `fill`. On its first run it sweeps
+ * up to full, pauses and drains before settling, like a gauge self-testing.
+ */
+export function progressBarTween(fill: number | undefined, firstRun: boolean): TweenStep[] {
+    const settle: TweenStep = { to: clampPercent(fill), durationMs: PROGRESS_BAR.moveMs };
+    if (!firstRun) {
+        return [settle];
+    }
+    return [{ to: 100, durationMs: PROGRESS_BAR.moveMs }, { to: 0, durationMs: PROGRESS_BAR.moveMs, delayMs: PROGRESS_BAR.holdMs }, settle];
+}
+
+export const PROGRESS_CIRCLE = {
+    /** Time for the arc to travel to a new value. */
+    moveMs: 500
+} as const;
+
+/** The move a progress circle makes to reach `fill`. */
+export function progressCircleTween(fill: number | undefined, animate = true): TweenStep[] {
+    return [{ to: clampPercent(fill), durationMs: animate ? PROGRESS_CIRCLE.moveMs : 0, easing: easeOut }];
+}
+
+/**
+ * The count a number makes toward a new value: a fixed number of equal jumps
+ * that start fast and get slower, like a mechanical counter settling.
+ */
+export const COUNT = {
+    steps: 25,
+    /** The wait before jump `k` is `baseIntervalMs * slowdown * sin(90deg * k / steps)`. */
+    baseIntervalMs: 14,
+    slowdown: 5
+} as const;
+
+/** COUNT_JUMP_TIMES[k] is when jump `k + 1` lands, in milliseconds from the start. */
+const COUNT_JUMP_TIMES: number[] = [];
+for (let k = 0, time = 0; k < COUNT.steps; k++) {
+    time += COUNT.baseIntervalMs * COUNT.slowdown * Math.sin((Math.PI / 2) * (k / COUNT.steps));
+    COUNT_JUMP_TIMES.push(time);
+}
+
+/** Total length of a count. */
+export function countDurationMs(): number {
+    return COUNT_JUMP_TIMES[COUNT.steps - 1];
+}
+
+/** The number shown `elapsedMs` into a count from `from` to `to`. */
+export function countValueAt(elapsedMs: number, from: number, to: number): { value: number; done: boolean } {
+    if (from === to || elapsedMs >= countDurationMs()) {
+        return { value: to, done: true };
+    }
+    let jumps = 0;
+    while (jumps < COUNT.steps && COUNT_JUMP_TIMES[jumps] <= elapsedMs) {
+        jumps++;
+    }
+    return { value: from + ((to - from) * jumps) / COUNT.steps, done: false };
 }

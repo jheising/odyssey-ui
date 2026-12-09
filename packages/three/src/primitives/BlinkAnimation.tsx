@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { signal } from "@preact/signals-core";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { computed, signal, type ReadonlySignal } from "@preact/signals-core";
 import { useFrame } from "@react-three/fiber";
 import { Container, type ContainerProperties } from "@react-three/uikit";
 import { blinkDurationMs, blinkOpacityAt, blinkOutDurationMs, blinkOutOpacityAt, randomBlinkDelay } from "odyssey-ui-core";
 
 type Phase = "idle" | "entering" | "exiting";
+
+/** The opacity of the nearest enclosing blink, so nested blinks multiply instead of replacing each other. */
+const BlinkContext = createContext<ReadonlySignal<number> | undefined>(undefined);
 
 /**
  * Blinks its children on: a wait, then a few fast flickers. With no
@@ -34,6 +37,11 @@ export const BlinkAnimation = ({
     // uikit's `opacity` is inherited by everything below that does not set its own,
     // so one signal on the wrapper fades text, borders and chip shapes together.
     const opacity = useMemo(() => signal(0), []);
+    // That inheritance replaces rather than multiplies: a blink nested in another
+    // would ignore the outer one and stay lit while it blinks out. So each blink
+    // folds its parent's opacity into its own.
+    const parentOpacity = useContext(BlinkContext);
+    const combinedOpacity = useMemo(() => (parentOpacity ? computed(() => parentOpacity.value * opacity.value) : opacity), [parentOpacity, opacity]);
     const [mounted, setMounted] = useState(visible);
     const run = useRef({ phase: "idle" as Phase, elapsedMs: 0, delayMs: 0 });
     const callbacks = useRef({ onAnimationFinished, onExited });
@@ -86,8 +94,8 @@ export const BlinkAnimation = ({
 
     // A column by default, as the React Native version is a View.
     return (
-        <Container flexDirection="column" opacity={opacity} {...props}>
-            {children}
+        <Container flexDirection="column" opacity={combinedOpacity} {...props}>
+            <BlinkContext.Provider value={combinedOpacity}>{children}</BlinkContext.Provider>
         </Container>
     );
 };
